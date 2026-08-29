@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Virtual Trainer | AI Fitness Coach</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <!-- MediaPipe Pose -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js"></script>
+
+    <!-- MediaPipe Drawing Utilities -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"></script>
+</head>
+
+<body>
+
+<!-- ================= AUTHENTICATION ================= -->
+<div id="authScreen" class="auth-screen hidden">
+    <div class="auth-card">
+        <div class="brand auth-brand">
+            <div class="brand-logo">VT</div>
+            <div>
+                <h2>VIRTUAL TRAINER</h2>
+                <span>AI FITNESS COACH</span>
+            </div>
+        </div>
+
+        <div class="auth-tabs">
+            <button id="loginTab" class="auth-tab active" type="button">Login</button>
+            <button id="signupTab" class="auth-tab" type="button">Sign Up</button>
+        </div>
+
+        <h1 id="authTitle">Welcome Back</h1>
+        <p class="auth-subtitle">Your workouts and progress are securely stored in your account.</p>
+        <div id="authMessage" class="auth-message"></div>
+
+        <form id="loginForm">
+            <label>Username</label>
+            <input id="loginUsername" type="text" minlength="3" maxlength="30" autocomplete="username" required>
+            <label>Password</label>
+            <input id="loginPassword" type="password" minlength="6" autocomplete="current-password" required>
+            <button class="primary-btn auth-submit" type="submit">Login</button>
+        </form>
+
+        <form id="signupForm" class="hidden">
+            <label>Username</label>
+            <input id="signupUsername" type="text" minlength="3" maxlength="30" autocomplete="username" required>
+            <label>Password</label>
+            <input id="signupPassword" type="password" minlength="6" autocomplete="new-password" required>
+            <label>Confirm Password</label>
+            <input id="signupConfirmPassword" type="password" minlength="6" autocomplete="new-password" required>
+            <button class="success-btn auth-submit" type="submit">Create Account</button>
+        </form>
+
+        <small class="auth-note">Passwords are stored as secure hashes. Workout history belongs to your account.</small>
+    </div>
+</div>
+
+
+<div class="app">
+
+    <!-- ================= SIDEBAR ================= -->
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-logo">VT</div>
+
+            <div>
+                <h2>VIRTUAL TRAINER</h2>
+                <span>AI FITNESS COACH</span>
+            </div>
+        </div>
+
+        <nav>
+
+            <button class="nav-item active" data-view="dashboard">
+                ◈ Dashboard
+            </button>
+
+            <button class="nav-item" data-view="live">
+                ◉ Live Workout
+            </button>
+
+            <button class="nav-item" data-view="analytics">
+                ◒ Analytics
+            </button>
+
+            <button class="nav-item" data-view="calibration">
+                ◎ Calibration
+            </button>
+
+            <button class="nav-item" data-view="goals">
+                ◇ Goals
+            </button>
+
+        </nav>
+
+        <div class="sidebar-footer">
+            <small>FINAL YEAR PROJECT</small>
+            <strong>Computer Vision • AI • Web</strong>
+        </div>
+
+    </aside>
+
+
+    <!-- ================= MAIN ================= -->
+
+    <main class="main">
+
+        <header class="topbar">
+
+            <div>
+                <span class="eyebrow">
+                    SMART FITNESS PLATFORM
+                </span>
+
+                <h1>AI Workout</h1>
+            </div>
+
+            <div class="user-area">
+                <span id="username">Guest</span>
+                <button id="logoutBtn">Logout</button>
+            </div>
+
+        </header>
+
+
+        <!-- ================= WORKOUT GRID ================= -->
+
+        <section class="workout-grid" data-app-view="dashboard">
+
+            <!-- CAMERA CARD -->
+
+            <div class="card camera-card">
+
+                <div class="camera-wrapper">
+
+                    <video
+                        id="camera"
+                        autoplay
+                        playsinline
+                        muted
+                    ></video>
+
+                    <canvas id="poseCanvas"></canvas>
+
+                    <div
+                        id="cameraStatus"
+                        class="camera-status"
+                    >
+                        Camera Off
+                    </div>
+
+                </div>
+
+
+                <div class="controls">
+
+                    <select id="exerciseSelect">
+
+                        <option value="bicep_curl">
+                            Bicep Curls
+                        </option>
+
+                        <option value="crunches">
+                            Crunches
+                        </option>
+
+                        <option value="lunges">
+                            Lunges
+                        </option>
+
+                        <option value="march_up">
+                            March Up
+                        </option>
+
+                        <option value="pushups">
+                            Push-ups
+                        </option>
+
+                        <option value="flutter_kicks">
+                            Flutter Kicks
+                        </option>
+
+                        <option value="elbow_plank">
+                            Elbow Plank
+                        </option>
+
+                        <option value="leg_raises">
+                            Leg Raises
+                        </option>
+
+                        <option value="reverse_crunches">
+                            Reverse Crunches
+                        </option>
+
+                        <option value="high_crunches">
+                            High Crunches
+                        </option>
+
+                    </select>
+
+
+                    <button
+                        id="cameraBtn"
+                        class="primary-btn"
+                    >
+                        Enable Camera
+                    </button>
+
+                </div>
+
+
+                <div class="controls second-row">
+
+                    <button
+                        id="startBtn"
+                        class="success-btn"
+                    >
+                        Start Workout
+                    </button>
+
+                    <button
+                        id="pauseBtn"
+                        class="warning-btn"
+                    >
+                        Pause
+                    </button>
+
+                    <button
+                        id="finishBtn"
+                        class="danger-btn"
+                    >
+                        Finish
+                    </button>
+
+                </div>
+
+
+                <div class="voice-controls">
+
+                    <button
+                        id="voiceBtn"
+                        class="voice-btn"
+                    >
+                        🎙 Enable Voice Control
+                    </button>
+
+                    <span id="voiceStatus">
+                        Voice control disabled
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <!-- ================= STATS ================= -->
+
+            <div class="right-column">
+
+                <div class="card rep-card">
+
+                    <span class="stat-label">
+                        REPETITIONS
+                    </span>
+
+                    <div
+                        id="repCount"
+                        class="big-number"
+                    >
+                        0
+                    </div>
+
+                    <span
+                        id="repState"
+                        class="state"
+                    >
+                        READY
+                    </span>
+
+                </div>
+
+
+                <!-- TIMER -->
+
+                <div class="card timer-card">
+
+                    <span class="stat-label">
+                        EXERCISE TIMER
+                    </span>
+
+                    <div
+                        id="timer"
+                        class="timer"
+                    >
+                        00:45
+                    </div>
+
+                    <div class="progress-container">
+
+                        <div
+                            id="timerProgress"
+                            class="progress"
+                        ></div>
+
+                    </div>
+
+                    <div class="timer-settings">
+
+                        <label>
+                            Duration
+                        </label>
+
+                        <select id="durationSelect">
+
+                            <option value="30">
+                                30 sec
+                            </option>
+
+                            <option
+                                value="45"
+                                selected
+                            >
+                                45 sec
+                            </option>
+
+                            <option value="60">
+                                60 sec
+                            </option>
+
+                            <option value="90">
+                                90 sec
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                </div>
+
+
+                <!-- FORM -->
+
+                <div class="stats-row">
+
+                    <div class="card mini-card">
+
+                        <span>FORM</span>
+
+                        <strong id="formValue">
+                            —
+                        </strong>
+
+                    </div>
+
+
+                    <div class="card mini-card">
+
+                        <span>ANGLE</span>
+
+                        <strong id="angleValue">
+                            —
+                        </strong>
+
+                    </div>
+
+                </div>
+
+
+                <!-- COACHING -->
+
+                <div class="card coaching-card">
+
+                    <span class="stat-label">
+                        LIVE COACHING
+                    </span>
+
+                    <h2 id="coachTitle">
+                        Ready to train?
+                    </h2>
+
+                    <p id="coachMessage">
+                        Enable the camera and start your workout.
+                    </p>
+
+                </div>
+
+
+                <!-- TARGET -->
+
+                <div class="card target-card">
+
+                    <div class="input-row">
+
+                        <label>
+                            Target Reps
+                        </label>
+
+                        <input
+                            id="targetReps"
+                            type="number"
+                            value="10"
+                            min="1"
+                            max="100"
+                        >
+
+                    </div>
+
+
+                    <div class="input-row">
+
+                        <label>
+                            Sets
+                        </label>
+
+                        <input
+                            id="targetSets"
+                            type="number"
+                            value="3"
+                            min="1"
+                            max="20"
+                        >
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+
+        <section class="app-panel view-hidden" data-app-view="live">
+            <div class="card panel-intro">
+                <span class="eyebrow">LIVE WORKOUT</span>
+                <h2>AI Pose Tracking</h2>
+                <p>Use the controls below to start your camera-based workout. The same live workout engine is available from the Dashboard.</p>
+                <button class="success-btn" onclick="document.querySelector('[data-app-view=dashboard]').scrollIntoView({behavior:'smooth'});">Open Workout Controls</button>
+            </div>
+        </section>
+
+        <section class="app-panel view-hidden" data-app-view="analytics">
+            <div id="analyticsContent"></div>
+        </section>
+
+        <section class="app-panel view-hidden" data-app-view="calibration">
+            <div id="calibrationContent"></div>
+        </section>
+
+        <section class="app-panel view-hidden" data-app-view="goals">
+            <div id="goalsContent"></div>
+        </section>
+
+
+        <!-- ================= EXERCISE INFO ================= -->
+
+        <section class="exercise-section" data-app-view="dashboard">
+
+            <div class="card exercise-info">
+
+                <div class="exercise-heading">
+
+                    <div>
+                        <span class="stat-label">
+                            CURRENT EXERCISE
+                        </span>
+
+                        <h2 id="exerciseTitle">
+                            Bicep Curls
+                        </h2>
+                    </div>
+
+                    <span
+                        id="exerciseDifficulty"
+                        class="difficulty"
+                    >
+                        Beginner
+                    </span>
+
+                </div>
+
+
+                <p id="exerciseDescription">
+                    Keep your elbows close to your body
+                    and curl your hands toward your shoulders.
+                </p>
+
+
+                <div class="voice-commands">
+
+                    <h3>
+                        Voice Commands
+                    </h3>
+
+                    <div class="command-list">
+
+                        <span>
+                            "Enable camera"
+                        </span>
+
+                        <span>
+                            "Start workout"
+                        </span>
+
+                        <span>
+                            "Pause"
+                        </span>
+
+                        <span>
+                            "Resume"
+                        </span>
+
+                        <span>
+                            "Finish"
+                        </span>
+
+                        <span>
+                            "Next exercise"
+                        </span>
+
+                        <span>
+                            "Show pushups"
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- EXERCISE LIST -->
+
+            <div class="card exercise-list-card">
+
+                <h2>
+                    Exercises
+                </h2>
+
+                <div id="exerciseList"></div>
+
+            </div>
+
+        </section>
+
+
+        <!-- ================= SUMMARY MODAL ================= -->
+
+        <div
+            id="summaryModal"
+            class="modal hidden"
+        >
+
+            <div class="modal-content">
+
+                <button
+                    id="closeSummary"
+                    class="close-btn"
+                >
+                    ×
+                </button>
+
+                <span class="eyebrow">
+                    WORKOUT COMPLETE
+                </span>
+
+                <h1>
+                    Great Work! 💪
+                </h1>
+
+                <div class="summary-grid">
+
+                    <div>
+                        <span>
+                            Exercise
+                        </span>
+
+                        <strong id="summaryExercise">
+                            —
+                        </strong>
+                    </div>
+
+                    <div>
+                        <span>
+                            Repetitions
+                        </span>
+
+                        <strong id="summaryReps">
+                            0
+                        </strong>
+                    </div>
+
+                    <div>
+                        <span>
+                            Duration
+                        </span>
+
+                        <strong id="summaryTime">
+                            0 sec
+                        </strong>
+                    </div>
+
+                </div>
+
+                <button
+                    id="summaryDone"
+                    class="success-btn full"
+                >
+                    Done
+                </button>
+
+            </div>
+
+        </div>
+
+    </main>
+
+</div>
+
+
+<script src="app.js"></script>
+
+</body>
+</html>
